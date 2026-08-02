@@ -1,0 +1,7 @@
+# CoachMate AI Chess Platform
+# https://heartfelt-dasik-26b0ab.netlify.app/
+
+User-agent: *
+Allow: /
+
+Sitemap: https://heartfelt-dasik-26b0ab.netlify.app/sitemap.xml

@@ -146,56 +146,69 @@ const handleComparePGN = async () => {
 };
 
 
-
-
 const sendToAssistant = async () => {
   const message = assistantInput.trim();
   if (!message) return;
 
-  // ۱. اضافه کردن پیام کاربر به UI بلافاصله
-  setAssistantMessages(prev => [...prev, { role: "user", text: message }]);
-  setAssistantInput(""); // خالی کردن input سریع
-
-try {
-  // ۲. ارسال درخواست به n8n
-  const res = await fetch(
-    "https://eliasa1390.app.n8n.cloud/webhook-test/71b02170-577c-4215-8d0e-b57ca8dbd6df",
+  // نمایش پیام کاربر
+  setAssistantMessages((prev) => [
+    ...prev,
     {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        user_id: player?.user_id || null,
-        message,
-      }),
+      role: "user",
+      text: message,
+    },
+  ]);
+
+  setAssistantInput("");
+
+  try {
+    const res = await fetch(
+      "https://cloud.activepieces.com/api/v1/webhooks/lCr7FpZTFvODcDtHQWm70/sync",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          user_id: player?.user_id || null,
+          message: message,
+        }),
+      }
+    );
+
+    console.log("STATUS:", res.status);
+
+    if (!res.ok) {
+      throw new Error(`HTTP error! status: ${res.status}`);
     }
-  );
 
-  const data = await res.json();
-  console.log("RAW from n8n:", data);
-let reply = "";
-if (Array.isArray(data)) {
-  reply = data[0]?.reply || "پاسخی دریافت نشد";
-} else if (data?.reply) {
-  reply = data.reply;
-}
+    // چون Response Type روی Raw هست، پاسخ متن ساده‌ست
+    const reply = await res.text();
 
+    console.log("RESPONSE TEXT:", reply);
 
-  setAssistantMessages((prev) => [
-    ...prev,
-    { role: "assistant", text: reply || "پاسخی دریافت نشد" },
-  ]);
-} catch (e) {
-  console.error(e);
-  setAssistantMessages((prev) => [
-    ...prev,
-    { role: "assistant", text: "خطا در ارتباط با سرور" },
-  ]);
-}
+    // نمایش پاسخ دستیار
+    setAssistantMessages((prev) => [
+      ...prev,
+      {
+        role: "assistant",
+        text: reply.trim() || "پاسخ خالی از Activepieces دریافت شد",
+      },
+    ]);
+  } catch (error) {
+    console.error("ERROR:", error);
 
-// خالی کردن input
-setAssistantInput("");
-
+    setAssistantMessages((prev) => [
+      ...prev,
+      {
+        role: "assistant",
+        text: `❌ ${error.message}`,
+      },
+    ]);
+  }
 };
+
+
 
 const comparePgns = () => {
   if (!coachPgn) {
